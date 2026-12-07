@@ -1,0 +1,84 @@
+:root{color-scheme:dark;--page:#09131d;--line:#273b4b;--a:#62e4c0;--muted:#a5bac9;--warn:#ffc078}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:#edf5fa;font:15px 'Segoe UI',Arial,sans-serif}
+header,.title,.controls,h2,form,footer,.eyebrow{display:flex;align-items:center;gap:12px}
+header{border-bottom:1px solid var(--line);height:61px;padding:0 max(4vw, calc((100vw - 1440px)/2))}
+strong{font-size:23px;letter-spacing:-1px}
+strong span,.tag,.stageHead b,#record{color:var(--a)}
+.route,small,footer,.eyebrow,.metric,.stageHead,#legend,p{color:var(--muted)}
+.route{border-left:1px solid var(--line);padding-left:22px;margin-left:12px;font-size:13px}
+#log{margin-left:auto}
+#count{margin-left:5px;color:var(--a)}
+main{max-width:1440px;width:92%;margin:auto}
+h1{font-size:clamp(21px,2.2vw,32px);letter-spacing:-.8px;margin:22px 0}
+h1 small{font-weight:400;margin-left:5px}
+.title,h2,footer,.eyebrow{justify-content:space-between}
+.tag,.eyebrow,.stageHead b{font:600 11px monospace;letter-spacing:1.4px;text-transform:uppercase}
+section,dialog{background:#111f2c;border:1px solid var(--line);border-radius:14px}
+.controls{padding:11px 16px;margin-bottom:15px}
+button,input,select{font:inherit;color:inherit;border-radius:7px;background:#192c3b;border:1px solid #344959;padding:8px 11px;font-size:13px}
+select,button,input[type=range]{cursor:pointer}
+button:hover,select:hover,.selected{border-color:var(--a);color:var(--a)}
+button:disabled{cursor:default;opacity:.4}
+#time{flex:1;padding:0;min-width:90px;accent-color:var(--a)}
+output,#detail,.value,#episode{font-variant-numeric:tabular-nums}
+output{font:14px monospace;white-space:nowrap}
+#play,button[value=approve]{background:var(--a);color:#06211e;border-color:transparent;font-weight:bold}
+#play{width:38px}
+.layout{display:grid;grid-template-columns:1.6fr 1fr;gap:15px}
+.panel{padding:19px 21px;min-width:0}
+#stage{position:relative;overflow:hidden;min-height:clamp(347px,27vw,410px)}
+#machine{position:absolute;width:100%;top:16px;height:calc(100% - 73px);touch-action:none;cursor:grab}
+.stageHead,#tools,.stageFoot,.pin,#fallback{position:absolute}
+.stageHead{top:21px;left:19px;font-size:13px;pointer-events:none}
+#tools{right:14px;top:13px;display:flex;gap:5px}
+#tools button{font-size:17px;padding:4px 10px}
+.pin{transform:translate(-50%,-50%);width:23px;height:23px;border:1px solid white;border-radius:50%;padding:0;background:#0c2130;box-shadow:0 0 0 5px #ffffff35}
+.pin.selected{background:white;color:#102831}
+.stageFoot{bottom:0;width:100%;text-align:center}
+#parts{margin-bottom:9px}
+#parts button{margin:0 3px;background:#0c1a26de;font-size:12px}
+#detail{border-top:1px solid var(--line);background:#112230;padding:11px 4px;font-size:13px}
+#fallback{top:38%;padding:15px}
+h2{font-size:17px;margin:0;font-weight:600}
+#status{font-size:12px;color:var(--a);background:#123632;border-radius:20px;padding:6px 10px}
+#status.warning{color:var(--warn);background:#403124}
+.metrics{display:grid;grid-template-columns:1fr 1fr;height:calc(100% - 67px)}
+.metric{align-self:center;font-size:13px;padding:11px 0;border-bottom:1px solid var(--line)}
+.value{color:white;font-size:clamp(22px,2vw,29px);margin-top:5px;letter-spacing:-.5px}
+.unit{font-size:13px;color:var(--muted);letter-spacing:0}
+.quality{margin-top:14px;color:var(--a);font-size:13px}
+.warning,#episode,#error{color:var(--warn)}
+#legend{font-size:12px;margin:10px 0}
+#legend span{display:inline-block;margin-right:14px}
+#plot{display:block;width:100%;height:142px}
+h3{font-size:20px;margin:18px 0 8px}
+p{margin:0 0 16px;font-size:14px;line-height:1.5}
+form{gap:6px;flex-wrap:wrap}
+form input{width:98px;flex:auto;background:var(--page)}
+.decision small{display:block;margin-top:14px}
+[hidden]{display:none!important}
+footer{font-size:12px;padding:19px 0}
+dialog{width:min(540px,94%);max-height:80vh;padding:23px}
+dialog::backdrop{background:#030a11bc}
+#entries article{white-space:pre-line;line-height:1.65;padding-top:15px;overflow-wrap:anywhere}
+@media(max-width:960px){
+  .layout{grid-template-columns:1fr}
+  .controls,.title,footer{flex-wrap:wrap}
+  .metrics{height:auto}
+  .route{display:none}
+  .title{padding:18px 0}
+  h1{margin:0}
+  .panel{padding:17px}
+}
+@media(max-width:560px){
+  .controls{gap:8px;padding:10px}
+  #case{flex:1;min-width:100px;width:40%}
+  #time{flex-basis:100%}
+  #jump{margin-left:auto}
+  #parts button{padding:7px 4px;font-size:11px}
+  .stageHead{font-size:0}
+  #detail{font-size:11px}
+  h2{flex-wrap:wrap}
+  #stage{min-height:303px}
+}
