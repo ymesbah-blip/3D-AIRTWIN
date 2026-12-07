@@ -1,50 +1,50 @@
-# بنية AirTwin وحدود النموذج
+# AirTwin architecture and compressor model
 
-## مسار البيانات
+C-101 is a simulated single-stage centrifugal air compressor driven by electric motor M-101. In the default view, air enters through the suction line on the right and exits through the overhead discharge line. Highlighting identifies the area under review. The geometry is illustrative.
 
-المعدة الافتراضية C-101 ضاغط هواء طرد مركزي أحادي المرحلة بمحرك كهربائي M-101. يدخل الهواء من اليمين ويخرج من الأنبوب العلوي. الألوان ونقاط القياس في المجسّم توضّح مكان المراجعة فقط. الأبعاد تقريبية.
+## Data flow
 
 ```mermaid
 flowchart TD
-    S["مولّد السيناريوهات"] --> F["ملفات القياس"]
-    S --> T["قيم الحقيقة"]
-    T --> X["اختبارات الدقة"]
-    U["CSV محلي"] --> M["فحص المدخلات"]
+    S[Scenario generator] --> F[Sensor readings]
+    S --> T[Injected loss]
+    T --> X[Accuracy tests]
+    U[Local CSV] --> M[Input validation]
     F --> M
-    M --> B["حساب ميزان الطاقة"]
-    B -->|متّسق| K["كالمان وتقدير الاتجاه"]
-    B -->|غير متّسق| R["قواعد المراجعة"]
+    M --> B[Energy and efficiency checks]
+    B -->|Pass| K[Kalman filter and trend]
+    B -->|Fail| R[Review rules]
     K --> R
     K --> X
-    R --> API["خادم Python محلي"]
-    API --> UI["لوحة المراقبة والمجسّم"]
-    UI --> D["قرار المشغّل"]
+    R --> API[Local Python server]
+    API --> UI[Dashboard and 3D model]
+    UI --> D[Operator decision]
     D --> API
-    API <--> DB["سجل SQLite"]
+    API <--> DB[SQLite decision log]
 ```
 
-يحسب الخادم كل سلسلة عند الإقلاع. يستعمل المرشّح عند كل ساعة القياسات الحالية والسابقة فقط. يستقبل المتصفح السلسلة كاملة لتسهيل التنقل إلى أول تنبيه، ويعرض المنحنيات حتى الساعة المختارة. لا يوجد اتصال آني أو إرسال أوامر لأي معدّة.
+At startup, the server processes each series in chronological order. Each estimate uses only the current and preceding samples. The browser receives the full series to support seeking and jumping to the first alert. Plots stop at the selected hour. The application has no live telemetry or control interface.
 
-## عقد القياس
+## Input specification
 
-تُقبل ملفات CSV صغيرة بترميز UTF-8، بفاصلة بين الأعمدة ونقطة عشرية. يجب الالتزام بترتيب الأعمدة الآتي. تُرفض السلسلة ذات الحقول الناقصة أو غير الرقمية أو غير المنتهية أو الساعات غير المتتابعة. مجالات القبول تخص المحاكاة فقط.
+Use a small UTF-8 CSV file with comma-separated fields, decimal points, and the column order below. Each row represents a steady operating point. Missing fields, nonnumeric or nonfinite values, and gaps in the hourly sequence invalidate the file. These ranges define the simulation domain.
 
-| الحقل | الدلالة والوحدة | المجال |
+| Column | Measurement | Accepted range |
 |---|---|---|
-| hour | ساعة نسبية | 0، 1، 2… |
-| p1_bar_a | ضغط السحب المطلق، بار | 0.8–1.2 |
-| p2_bar_a | ضغط الطرد المطلق، بار | نسبة الضغط 1.6–2.5 |
-| t1_c | حرارة السحب، °C | 0–50 |
-| t2_c | حرارة الطرد قبل أي تبريد، °C | من حرارة السحب +20 حتى 220 |
-| flow_kg_s | تدفق كتلي، كغ/ث | 1.8–3 |
-| power_kw | قدرة كهربائية فعّالة للمحرك، كيلوواط | 50–600 |
-| vib_mm_s | سرعة اهتزاز فعالة RMS عند محمل الضاغط، مم/ث | 0–30 |
+| hour | Elapsed time, h | Consecutive integers starting at 0 |
+| p1_bar_a | Absolute suction pressure, bar | 0.8–1.2 |
+| p2_bar_a | Absolute discharge pressure, bar | Discharge-to-suction pressure ratio of 1.6–2.5 |
+| t1_c | Suction temperature, °C | 0–50 |
+| t2_c | Discharge temperature upstream of any cooler, °C | At least 20 °C above suction, up to 220 °C |
+| flow_kg_s | Air mass flow rate, kg/s | 1.8–3.0 |
+| power_kw | Motor electrical input power (real power), kW | 50–600 |
+| vib_mm_s | Root mean square (RMS) vibration velocity at the compressor bearing, mm/s | 0–30 |
 
-يفترض النموذج ضغطًا وحرارة كليّين أو فرقًا مهملًا بين القيم الكلية والساكنة. لا تستعمل الضغط النسبي أو تدفقًا حجميًا مباشرة. كل عينة تمثل حالة مستقرة. لا تدخل تسميات الأعطال أو ملف الحقيقة في حسابات المحرك.
+Use total pressure and total temperature, or static readings where the difference is negligible. Convert gauge pressure to absolute pressure and volumetric flow to mass flow before import. Fault labels and injected loss values are excluded from estimation.
 
-## من درجة الحرارة إلى خسارة الكفاءة
+## Thermodynamic model
 
-هواء جاف مثالي، انضغاط أديباتي، سرعة ثابتة، خواص ثابتة، وكفاءة نقل من الكهرباء إلى الغاز 0.95. منحنى الكفاءة المرجعية افتراضي ويتغيّر مع التدفق. العلاقة الحرارية مستندة إلى [شرح NASA Glenn لعمل الضاغط](https://www.grc.nasa.gov/www/k-12/BGP/compth.html). منحنى المرجع، قيم الضجيج وحدود المراجعة اختيارات للمحاكاة.
+The model assumes dry ideal air, adiabatic compression, fixed speed, constant specific heat at constant pressure (1.005 kJ/kg·K), a specific heat ratio of 1.4, and an electrical-to-gas power transfer efficiency of 0.95. The isentropic temperature rise follows the [NASA Glenn compressor work relation](https://www.grc.nasa.gov/www/k-12/BGP/compth.html). The healthy efficiency curve, noise levels, and review thresholds are synthetic.
 
 ```text
 r = p2 / p1
@@ -57,9 +57,13 @@ P_ref = 1.005 * flow * dTs / (0.95 * eta_ref)
 balance_pct = 100 * (1.005 * flow * dT / (0.95 * power_kw) - 1)
 ```
 
-إذا تجاوزت القيمة المطلقة لفرق ميزان الطاقة 5% أو خرجت الكفاءة المقاسة عن 0.5–1، تُحجب الكفاءة والخسارة وتوقّعها والقدرة الزائدة. يبدأ المرشّح والاتجاه من جديد عند عودة بيانات متّسقة. لا تحدّد هذه المقارنة وحدها الحساس المتسبّب، وقد تفوتها أخطاء مترابطة أو انحراف في الضغط.
+Isentropic efficiency is the ratio of the ideal temperature rise to the measured rise. The baseline efficiency depends on mass flow. A decrease from 80% to 74% is a loss of 6 percentage points (pp).
 
-الحالة الخفية x هي خسارة الكفاءة بالنقاط المئوية. يستعمل مرشّح كالمان أحادي المتغير نموذج مشي عشوائي. يبدأ من x=0 وتباين V=4. تباينا العملية والقياس بوحدة مربع النقطة المئوية لكل خطوة.
+The energy balance residual compares the rate of enthalpy rise in the air with the estimated power delivered to the gas. If the residual falls outside ±5% or observed efficiency falls outside 50–100%, the model withholds efficiency, loss, excess power, and time-to-threshold estimates. It resets the filter and trend history. These checks cannot isolate a faulty sensor and may miss correlated errors or pressure bias.
+
+## State estimation
+
+A scalar Kalman filter tracks efficiency loss x using a random walk model. Initial loss is 0 pp and initial variance V is 4 pp². Process variance is 0.04 pp² per hourly step. Measurement variance is 0.32 pp².
 
 ```text
 V_pred = V + 0.04
@@ -70,28 +74,32 @@ eta_est = eta_ref - x / 100
 extra_kw = P_ref * max(0, x) / (100 * eta_est)
 ```
 
-تُعرض الخسارة السالبة الصغيرة كما هي لأنها شائعة مع ضوضاء القياس. القدرة الزائدة هي الفرق المقدّر عن ضاغط سليم عند نقطة التشغيل نفسها. لا تمثّل طاقة تراكمية أو وفرًا مضمونًا.
+Small negative loss estimates can arise from measurement noise and remain visible. Estimated excess power is the nonnegative increase in electrical input power relative to a healthy compressor at the same operating point. It does not quantify cumulative energy use or guaranteed savings.
 
-## توقّع العتبة وترتيب القرارات
+## Forecast and review rules
 
-يُحسب ميل خط انحدار لآخر 24 عينة متتالية صالحة. إذا كانت الخسارة من نقطتين إلى أقل من 6، والميل أكبر من 0.025 نقطة/ساعة، يُعرض الوقت المتبقي عند ثبات الميل حتى 72 ساعة، مع التقريب للأعلى. يخصّ هذا التوقّع بلوغ عتبة المراجعة فقط. لا يحدد موعد فشل أو صيانة أمثل.
+Linear regression estimates the slope over 24 consecutive valid hourly samples. The forecast is available when loss is at least 2 pp but below 6 pp, the slope exceeds 0.025 pp/h, and the projected crossing is within 72 hours. The model assumes a constant slope and rounds up to the next whole hour. This projection does not predict equipment failure or establish an optimal maintenance interval.
 
-| الأولوية | شرط البدء | شرط انتهاء التنبيه عند غياب حالة أعلى أولوية |
-|---|---|---|
-| 1 · مراجعة الاهتزاز | 4.5 مم/ث أو أكثر | أقل من 4.0 مم/ث |
-| 2 · مراجعة القياسات | ميزان أو كفاءة غير متّسقين | عودة الاتّساق |
-| 3 · مراجعة الأداء | خسارة 6 نقاط أو أكثر | أقل من 5.5 نقطة |
+| Priority | Review | Entry condition | Clearing condition |
+|---|---|---|---|
+| 1 | Vibration | RMS velocity ≥ 4.5 mm/s | RMS velocity < 4.0 mm/s |
+| 2 | Data quality | Energy balance or efficiency check fails | Both checks pass |
+| 3 | Performance | Estimated efficiency loss ≥ 6 pp | Estimated loss < 5.5 pp |
 
-تظهر توصية واحدة في كل ساعة. يظل مؤشر جودة القياس ظاهرًا حتى إذا كانت الأولوية للاهتزاز. يبدأ حدث جديد مع كل تغيّر في رمز التوصية. يحدّ اختلاف عتبتي الدخول والخروج من تكرار التنبيه قرب العتبة. تراجع الكفاءة وحده لا يثبت وجود اتّساخ، والاهتزاز وحده لا يثبت تلف المحمل.
+The highest-priority active condition determines the recommendation. The data quality indicator remains visible during vibration alerts. Each change of recommendation code starts a new event. Separate entry and clearing thresholds provide hysteresis while the same review remains active. Efficiency loss alone cannot establish fouling, and elevated vibration alone cannot establish bearing damage.
 
-## واجهة البرمجة وسجل القرار
+## API and decision log
 
-| الطلب | النتيجة |
+| Request | Payload or result |
 |---|---|
-| GET /api/replay | السلاسل والقراءات المشتقة وبصمة كل سلسلة ونصوص التوصيات |
-| GET /api/log | القرارات من الأحدث إلى الأقدم، بما فيها لقطة القياس |
-| POST /api/log | حقول JSON المطلوبة هي scenario وversion وhour وoperator وchoice |
+| GET /api/replay | Scenarios, derived readings, replay fingerprints, and recommendations |
+| GET /api/log | Decisions, newest first, with evidence captured at the selected hour |
+| POST /api/log | JSON fields scenario, version, hour, operator, and choice |
 
-يقبل الخادم approve أو reject، ويتحقق من الحدث والساعة ثم يجلب الأدلة من نسخته الخاصة. ينشئ القرار برمز 201، ويرفض المدخل غير الصالح برمز 400 والتكرار أو اختلاف النسخة برمز 409. المفتاح الفريد هو السيناريو وبصمة SHA-256 للنتائج والتوصيات وساعة بداية الحدث. يُسجَّل وقت القرار الفعلي بتوقيت UTC مستقلًا عن ساعة المحاكاة.
+The server accepts approve or reject, validates the event and hour, and retrieves evidence from its own series. It returns 201 on success, 400 for invalid input, and 409 for a duplicate or version conflict.
 
-اسم المشغّل مُصرَّح به ذاتيًا. السجل محلي وقابل للتعديل خارج التطبيق، ولا يوفّر مصادقة أو سجلًا محميًا من العبث. التشغيل مخصّص لجهاز واحد موثوق. لا يغطّي النموذج بدء التشغيل أو عدم استقرار التدفق أو تغير السرعة أو الرطوبة. يلزم منحنى مُعاير وبيانات مستقلة لتقييمه ميدانيًا.
+A unique key combines the scenario, a SHA-256 fingerprint of the computed series and original action identifiers, and the event start hour. The decision timestamp is stored in UTC separately from the replay hour. For legacy records, the API preserves the original wording in action and supplies its US English equivalent in display_action. No database migration is required.
+
+## Operating limits
+
+Operator names are self-reported. The local database can be edited outside the application. Use a trusted workstation. The model excludes startup transients, unstable flow, speed changes, and humidity. Field evaluation requires a calibrated performance map and independent measurements.

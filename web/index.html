@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en-US">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,68 +13,68 @@
     <path fill="#59edc3" d="M2 32 18 5h7L9 32zm13 0 12-20 4 7-8 13zm13 0 5-9 5 9z"/>
   </svg>
   <strong>Air<span>Twin</span></strong>
-  <div class="route">Utilités &nbsp; / &nbsp; Air comprimé &nbsp; / &nbsp; C-101</div>
-  <button id="log">Journal <b id="count">0</b></button>
+  <div class="route">Utilities &nbsp; / &nbsp; Compressed air &nbsp; / &nbsp; C-101</div>
+  <button id="log">Decision log <b id="count">0</b></button>
 </header>
 <main>
   <div class="title">
-    <h1>Compresseur centrifuge <small>C-101</small></h1>
-    <div id="source" class="tag">SIMULATION · DONNÉES SYNTHÉTIQUES</div>
+    <h1>Centrifugal compressor <small>C-101</small></h1>
+    <div id="source" class="tag">SIMULATION · SYNTHETIC DATA</div>
   </div>
   <div id="error" role="alert"></div>
   <section class="controls">
-    <select id="case" aria-label="Scénario"></select>
-    <button id="play" aria-label="Lecture ou pause">▶</button>
-    <select id="speed" aria-label="Heures par seconde"><option value="1">1 h/s</option><option selected value="4">4 h/s</option><option value="8">8 h/s</option></select>
-    <input type="range" id="time" aria-label="Heure simulée" min="0" max="167" value="122">
+    <select id="case" aria-label="Scenario"></select>
+    <button id="play" aria-label="Play or pause">▶</button>
+    <select id="speed" aria-label="Simulated hours per second"><option value="1">1 h/s</option><option selected value="4">4 h/s</option><option value="8">8 h/s</option></select>
+    <input type="range" id="time" aria-label="Simulated hour" min="0" max="167" value="122">
     <output id="clock"></output>
-    <button id="jump">1ʳᵉ alerte ↗</button>
+    <button id="jump">First alert ↗</button>
   </section>
   <div class="layout">
     <section id="stage">
-      <canvas id="machine" aria-label="Vue 3D du compresseur"></canvas>
-      <div class="stageHead"><b>VUE 3D</b> &nbsp; / &nbsp; Ensemble sur châssis</div>
-      <div id="tools"><button id="minus" aria-label="Réduire">−</button><button id="plus" aria-label="Agrandir">+</button><button id="reset" aria-label="Centrer">↺</button></div>
-      <button class="pin" title="Moteur">1</button>
-      <button class="pin" title="Compresseur">2</button>
-      <button class="pin" title="Refoulement">3</button>
-      <div id="fallback" hidden>WebGL indisponible. Les mesures restent accessibles ci-dessous.</div>
+      <canvas id="machine" aria-label="3D compressor model"></canvas>
+      <div class="stageHead"><b>3D VIEW</b> &nbsp; / &nbsp; Compressor skid</div>
+      <div id="tools"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset" aria-label="Reset view">↺</button></div>
+      <button class="pin" title="Motor">1</button>
+      <button class="pin" title="Compressor">2</button>
+      <button class="pin" title="Discharge">3</button>
+      <div id="fallback" hidden>WebGL is unavailable. Select a component below to view its readings.</div>
       <div class="stageFoot">
-        <div id="parts"><button>1 · Moteur</button><button>2 · Compresseur</button><button>3 · Refoulement</button></div>
+        <div id="parts"><button>1 · Motor</button><button>2 · Compressor</button><button>3 · Discharge</button></div>
         <div id="detail"></div>
       </div>
     </section>
     <section class="panel">
-      <h2>État de la machine <span id="status"></span></h2>
+      <h2>Equipment status <span id="status"></span></h2>
       <div class="metrics" id="metrics"></div>
       <div class="quality" id="quality"></div>
     </section>
     <section class="panel trend">
-      <h2>Tendance <select id="signal" aria-label="Signal">
-        <option value="loss">Perte de rendement · points</option>
-        <option value="vib_mm_s">Vibration · mm/s</option>
-        <option value="balance">Écart de bilan · %</option>
-        <option value="power_kw">Puissance · kW</option>
+      <h2>Trend <select id="signal" aria-label="Signal">
+        <option value="loss">Efficiency loss · pp</option>
+        <option value="vib_mm_s">RMS velocity · mm/s</option>
+        <option value="balance">Energy balance residual · %</option>
+        <option value="power_kw">Electrical input · kW</option>
       </select></h2>
       <div id="legend"></div>
-      <canvas id="plot" aria-label="Historique jusqu'à l'heure sélectionnée"></canvas>
+      <canvas id="plot" aria-label="Trend through the selected hour"></canvas>
     </section>
     <section class="panel decision">
-      <div class="eyebrow">Revue opérateur <span id="episode"></span></div>
+      <div class="eyebrow">Operator review <span id="episode"></span></div>
       <h3 id="action"></h3>
       <p id="reason"></p>
       <div id="record"></div>
       <form id="review">
-        <input id="operator" placeholder="Nom ou initiales" aria-label="Nom ou initiales" required maxlength="48">
-        <button value="approve">Approuver</button><button value="reject">Rejeter</button>
+        <input id="operator" placeholder="Name or initials" aria-label="Name or initials" required maxlength="48">
+        <button value="approve">Approve</button><button value="reject">Reject</button>
       </form>
-      <small>Décision enregistrée sans commande machine.</small>
+      <small>Decisions are logged locally. No control commands are sent.</small>
     </section>
   </div>
-  <footer>AirTwin &nbsp; / &nbsp; C-101 &nbsp; · &nbsp; Air sec, un étage, moteur électrique <span>Seuils illustratifs &nbsp; · &nbsp; v1.0</span></footer>
+  <footer>AirTwin &nbsp; / &nbsp; C-101 &nbsp; · &nbsp; Dry air · Single stage · Electric drive <span>pp = percentage points · Demo thresholds &nbsp; · &nbsp; v1.0</span></footer>
 </main>
 <dialog id="history">
-  <h2>Journal des décisions <button id="close">Fermer</button></h2>
+  <h2>Decision log <button id="close">Close</button></h2>
   <div id="entries"></div>
 </dialog>
 </body>

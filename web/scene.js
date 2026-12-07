@@ -1,7 +1,7 @@
 // Orthographic WebGL renderer. Dimensions are illustrative, Y is vertical.
 export function scene(canvas, pins) {
   const gl = canvas.getContext("webgl", {antialias:true});
-  if (!gl) throw Error("WebGL indisponible");
+  if (!gl) throw Error("WebGL unavailable");
   const program = gl.createProgram();
   function shader(type, source) {
     const s = gl.createShader(type);

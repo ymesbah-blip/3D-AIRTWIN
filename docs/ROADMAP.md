@@ -1,14 +1,14 @@
-# AirTwin · Feuille de route
+# AirTwin pilot roadmap
 
-Cartes proposées pour le [projet 3](https://github.com/users/ymesbah-blip/projects/3/views/1). Les étapes suivantes restent conditionnelles à la disponibilité des données et aux autorisations du site.
+Proposed work items for [GitHub Project 3](https://github.com/users/ymesbah-blip/projects/3/views/1). Field work depends on site authorization and access to operating data.
 
-| Étape | État | Preuve ou critère de clôture |
+| Phase | Status | Completion criteria |
 |---|---|---|
-| A · Relecture et estimation | Livré | Quatre séries et tests de causalité, de biais et de précision |
-| B · Visualisation et revue | Livré | Maquette 3D, tendances, journal persistant et test navigateur fourni |
-| C · Préparation du pilote | À faire | Documenter les prises de mesure, unités, incertitudes, horodatages et régimes exclus |
-| D · Calibration | Après C | Ajuster la carte saine et les covariances sur un historique autorisé, réserver une période indépendante |
-| E · Validation | Après D | Comparer retard, fausses alertes et erreur de projection aux critères définis par le site |
-| F · Essai en observation | Après E | Accès en lecture seule, gestion des identités et revue des écarts par les opérateurs |
+| A · Replay and estimation | Complete | Four datasets and tests for causality, sensor bias, and estimation accuracy |
+| B · Visualization and operator review | Complete | Interactive 3D model, trends, persistent decision log, and browser test |
+| C · Instrumentation review | Planned | Document sensor locations, units, uncertainty, timestamps, and excluded operating conditions |
+| D · Calibration | After C | Fit the healthy performance map and filter variances to approved historical data. Reserve an independent validation period. |
+| E · Validation | After D | Compare detection delay, false alert rate, and forecast error with site acceptance criteria |
+| F · Read-only pilot | After E | Verify read-only access and operator authentication. Review discrepancies with site personnel. |
 
-Les seuils de démonstration ne sont pas des consignes d'exploitation.
+The demonstration thresholds have no standing as plant operating limits.

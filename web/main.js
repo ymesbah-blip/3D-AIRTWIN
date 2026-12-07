@@ -1,12 +1,12 @@
 import {scene} from "./scene.js";
 
 const $ = id => document.getElementById(id);
-const fmt = (x,n=1) => x==null ? "—" : x.toFixed(n).replace(".",",");
+const fmt = (x,n=1) => x==null ? "—" : x.toFixed(n);
 const pins = [...document.querySelectorAll(".pin")];
 const parts = [...$("parts").children];
 const zones = {ok:-1, inspect:2, quality:3, bearing:2};
-const states = {ok:"Stable", inspect:"Rendement", quality:"Mesures", bearing:"Vibration"};
-const labels = {approve:"Approuvé", reject:"Rejeté"};
+const states = {ok:"Normal", inspect:"Efficiency loss", quality:"Data quality", bearing:"Vibration"};
+const labels = {approve:"Approved", reject:"Rejected"};
 let render = ()=>{}, dataset, logs, timer, part=2, saving=false;
 
 async function api(path, options) {
@@ -28,11 +28,11 @@ function plot(){
   const key=$("signal").value, rows=series().rows.slice(0,sample().hour+1);
   const limits={loss:[6],balance:[-5,5],power_kw:[],vib_mm_s:[4.5]}[key];
   const lines=[];
-  if(key==="loss") lines.push(["raw","#8097af","Brut"]);
-  if(key==="power_kw") lines.push(["base_kw","#8097af","Référence"]);
-  lines.push([key,"#62e4c0",key==="loss"?"Kalman":key==="balance"?"Calcul":"Mesure"]);
+  if(key==="loss") lines.push(["raw","#8097af","Unfiltered"]);
+  if(key==="power_kw") lines.push(["base_kw","#8097af","Baseline"]);
+  lines.push([key,"#62e4c0",key==="loss"?"Kalman estimate":key==="balance"?"Calculated":"Measured"]);
   const tags=lines.map(([,color,name])=>[color,name]);
-  if(limits.length) tags.push(["#ffc078","Seuil "+limits.map(v=>fmt(v,1)).join(" / ")]);
+  if(limits.length) tags.push(["#ffc078","Threshold "+limits.map(v=>fmt(v,1)).join(" / ")]);
   $("legend").innerHTML=tags.map(([color,name])=>
     '<span style="color:'+color+'">━ &nbsp;'+name+'</span>').join("");
 
@@ -92,36 +92,36 @@ function update(command){
   $("status").textContent=states[s.code];
   $("status").classList.toggle("warning",s.code!=="ok");
   $("quality").classList.toggle("warning",!s.valid);
-  $("quality").textContent=(s.valid?"✓ Bilan cohérent":"! Estimation suspendue")+
-    " · Écart énergétique "+fmt(s.balance)+" %";
+  $("quality").textContent=(s.valid?"✓ Checks passed":"! Estimates suspended")+
+    " · Energy balance residual "+fmt(s.balance)+"%";
 
   const cells=[
-    ["Rendement estimé",s.eta_pct,"%",1],
-    ["Perte estimée",s.loss,"points",2],
-    ["Puissance absorbée",s.power_kw,"kW",1],
-    ["Surpuissance estimée",s.extra_kw,"kW",1],
-    ["Débit massique",s.flow_kg_s,"kg/s",2],
-    ["Vibration RMS",s.vib_mm_s,"mm/s",2],
+    ["Isentropic efficiency (est.)",s.eta_pct,"%",1],
+    ["Efficiency loss (est.)",s.loss,"pp",2],
+    ["Electrical input power",s.power_kw,"kW",1],
+    ["Excess power (est.)",s.extra_kw,"kW",1],
+    ["Mass flow rate",s.flow_kg_s,"kg/s",2],
+    ["RMS vibration velocity",s.vib_mm_s,"mm/s",2],
   ];
   $("metrics").innerHTML=cells.map(([name,value,unit,digits])=>
     '<div class="metric">'+name+'<div class="value">'+fmt(value,digits)+
     ' <span class="unit">'+unit+'</span></div></div>').join("");
   $("detail").textContent=[
-    "M-101   ·   Mesure "+fmt(s.power_kw)+" kW   ·   Référence "+fmt(s.base_kw)+" kW",
-    "C-101   ·   Entrée "+fmt(s.p1_bar_a,3)+" bar abs / "+fmt(s.t1_c)+" °C   ·   Rapport "+fmt(s.p2_bar_a/s.p1_bar_a,2),
-    "PT / TT-102   ·   Sortie "+fmt(s.p2_bar_a,3)+" bar abs / "+fmt(s.t2_c)+" °C",
+    "M-101   ·   Input "+fmt(s.power_kw)+" kW   ·   Baseline "+fmt(s.base_kw)+" kW",
+    "C-101   ·   Suction "+fmt(s.p1_bar_a,3)+" bar abs / "+fmt(s.t1_c)+" °C   ·   Pressure ratio "+fmt(s.p2_bar_a/s.p1_bar_a,2),
+    "PT / TT-102   ·   Discharge "+fmt(s.p2_bar_a,3)+" bar abs / "+fmt(s.t2_c)+" °C",
   ][part-1];
   for(const list of [pins,parts]) list.forEach((b,i)=>b.classList.toggle("selected",i===part-1));
   render(zones[s.code],part,command);
   const record=logs.find(r=>r.scenario===key && r.version===series().version && r.start===s.start);
   $("action").textContent=dataset.actions[s.code];
-  $("episode").textContent=s.code==="ok"?"":"Depuis H "+s.start;
+  $("episode").textContent=s.code==="ok"?"":"Since H "+s.start;
   $("reason").textContent={
-    ok:s.eta_h==null?"Aucun seuil de revue atteint. Projection indisponible ou hors horizon.":
-       "Seuil de 6 points projeté dans environ "+s.eta_h+" h si la pente des 24 dernières heures persiste.",
-    inspect:"Perte de "+fmt(s.loss,2)+" points par rapport au rendement de référence de "+fmt(s.ref_pct)+" %. Cause à confirmer.",
-    quality:"Écart énergétique supérieur à ±5 % ou rendement hors plage. Le capteur en cause reste à identifier.",
-    bearing:"Vibration de "+fmt(s.vib_mm_s,2)+" mm/s RMS sur le palier. Cause à confirmer.",
+    ok:s.eta_h==null?"No review threshold reached. No time-to-threshold estimate available.":
+       "Efficiency loss is projected to reach 6 percentage points in about "+s.eta_h+" h if the 24-hour trend continues.",
+    inspect:"Estimated efficiency is "+fmt(s.loss,2)+" percentage points below the baseline of "+fmt(s.ref_pct)+"%. Cause unconfirmed.",
+    quality:"Energy balance residual outside ±5% or isentropic efficiency outside 50–100%. Check the readings before assessing performance.",
+    bearing:"Bearing vibration velocity is "+fmt(s.vib_mm_s,2)+" mm/s RMS. Cause unconfirmed.",
   }[s.code];
   $("record").textContent=record?labels[record.choice]+" · "+record.operator+" · H "+record.hour:"";
   $("review").hidden=s.code==="ok" || !!record || saving;
@@ -154,7 +154,7 @@ function start(){
 function select(hour=0){
   pause();
   const key=$("case").value;
-  $("source").textContent=key==="custom"?"RELECTURE · CSV LOCAL":"SIMULATION · DONNÉES SYNTHÉTIQUES";
+  $("source").textContent=key==="custom"?"REPLAY · LOCAL CSV":"SIMULATION · SYNTHETIC DATA";
   $("signal").value=({bias:"balance",vibration:"vib_mm_s"})[key]||"loss";
   $("time").max=series().rows.length-1;
   $("time").value=hour;
@@ -178,7 +178,7 @@ async function save(e){
     await api("log",{method:"POST",headers:{"Content-Type":"application/json"},body});
   }catch(err){$("error").textContent=err.message}
   try{logs=await api("log")}
-  catch(err){$("error").textContent="Rechargez le journal. "+err.message}
+  catch(err){$("error").textContent="Reload the decision log. "+err.message}
   saving=false;
   update();
 }
@@ -188,14 +188,14 @@ async function journal(){
   try{
     logs=await api("log");
     update();
-    $("entries").textContent=logs.length?"":"Aucune décision enregistrée.";
+    $("entries").textContent=logs.length?"":"No decisions recorded.";
     for(const r of logs){
       const el=document.createElement("article");
       const s=JSON.parse(r.evidence);
       el.textContent=[labels[r.choice]+" · "+r.operator+" · "+r.utc+" UTC",
-        r.action+" · H "+r.hour,
+        r.display_action+" · H "+r.hour,
         (dataset.series[r.scenario]?.label || r.scenario)+" · "+r.version.slice(0,8),
-        "Perte "+fmt(s.loss,2)+" pts · Vibration "+fmt(s.vib_mm_s,2)+" mm/s · Bilan "+fmt(s.balance)+" %"].join("\n");
+        "Efficiency loss "+fmt(s.loss,2)+" pp · RMS velocity "+fmt(s.vib_mm_s,2)+" mm/s · Balance residual "+fmt(s.balance)+"%"].join("\n");
       $("entries").append(el);
     }
     $("history").showModal();
@@ -227,4 +227,4 @@ try{
   for(const id of ["plus","minus","reset"]) $(id).onclick=()=>update(id);
   select(dataset.series.custom?0:122);
   new ResizeObserver(plot).observe($("plot"));
-}catch(err){$("error").textContent="Chargement impossible. "+err.message}
+}catch(err){$("error").textContent="Unable to load the dashboard. "+err.message}

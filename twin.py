@@ -6,8 +6,8 @@ import random
 from statistics import linear_regression
 
 DATA = Path(__file__).parent / 'data'
-CASES = dict(normal='Régime stable', drift='Perte de rendement',
-             vibration='Vibration accrue', bias='Dérive de mesure')
+CASES = dict(normal='Normal operation', drift='Efficiency degradation',
+             vibration='Elevated vibration', bias='Discharge temperature bias')
 FIELDS = ['hour', 'p1_bar_a', 'p2_bar_a', 't1_c', 't2_c',
           'flow_kg_s', 'power_kw', 'vib_mm_s']
 CP, GAMMA, DRIVE = 1.005, 1.4, 0.95

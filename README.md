@@ -1,22 +1,22 @@
-# 3D-AIRTWIN · C-101
+# 3D-AIRTWIN · C-101 centrifugal air compressor
 
-**توأم رقمي تجريبي لضاغط هواء طرد مركزي بمحرك كهربائي، دون توربينات.** واجهة فرنسية و[توثيق معماري بالعربية](docs/ARCHITECTURE.md) يشمل مسار البيانات، المعادلات، الوحدات، العتبات وحدود الاستخدام.
+AirTwin is a local digital twin prototype for a single-stage centrifugal air compressor driven by an electric motor. It replays hourly readings, estimates isentropic efficiency and excess electrical input power, and flags events for operator review. The interactive 3D model and trend plots follow the same replay clock.
 
-![Vue du groupe moteur et compresseur avec le corps en surbrillance](docs/C101.jpg)
+[Architecture and equations](docs/ARCHITECTURE.md) · [Pilot roadmap](docs/ROADMAP.md)
 
-## التشغيل على Windows
+![C-101 compressor skid with the casing highlighted between the motor and suction line](docs/C101.jpg)
 
-ثبّت Python 3.10 أو أحدث. حمّل المشروع من **Code → Download ZIP** وفكّ الضغط. افتح الطرفية داخل المجلد الذي يحتوي على app.py ثم نفّذ الأمر التالي.
+## Quick start
+
+Use Python 3.10 or later and a current web browser. The application runs offline with no third-party Python packages.
+
+On Windows, select **Code → Download ZIP**, extract the archive, and open PowerShell in the folder containing `app.py`.
 
 ```powershell
 py app.py
 ```
 
-افتح [لوحة المراقبة](http://127.0.0.1:8080) في متصفح حديث. لا تحتاج إلى تثبيت مكتبات أو إلى اتصال بالإنترنت بعد تنزيل المشروع. لإيقاف الخادم اضغط Ctrl+C. إذا كان المنفذ مشغولًا استخدم `py app.py --port 8081` وافتح العنوان الذي يظهر في الطرفية.
-
-## Démonstration
-
-AirTwin rejoue des mesures horaires et estime la perte de rendement par rapport à une courbe de référence au même débit. Le moteur de calcul Python, les tendances et la maquette WebGL utilisent la même heure simulée. Les décisions restent locales et ne commandent aucun équipement.
+On Linux or macOS, clone the repository and start the server.
 
 ```bash
 git clone https://github.com/ymesbah-blip/3D-AIRTWIN.git
@@ -24,45 +24,57 @@ cd 3D-AIRTWIN
 python3 app.py
 ```
 
-1. Au démarrage, le scénario **Perte de rendement** est en pause à H122. Le rendement estimé est de 73,1 %, contre 80,4 % de référence. La surpuissance estimée est de 23,7 kW.
-2. Glissez sur le modèle pour le faire pivoter. Les boutons +, − et ↺ règlent la vue. Les repères affichent la puissance, les conditions d'entrée ou les conditions de sortie. Sans WebGL, les boutons et les mesures restent disponibles.
-3. Revenez à H90. La projection indique environ 18 h avant le seuil si la pente persiste. Lancez la lecture ou cliquez sur **1ʳᵉ alerte**. La lecture se met en pause à H108.
-4. Saisissez des initiales et approuvez ou rejetez la proposition. Consultez le **Journal** puis rechargez la page. Un épisode ne peut recevoir qu'une décision.
-5. Passez à **Dérive de mesure**, puis à la première alerte. L'écart de bilan augmente et les estimations disparaissent. Elles reprennent à H135.
+Open [the dashboard](http://127.0.0.1:8080). If the port is in use, add `--port 8081` and open the address printed in the terminal. Press Ctrl+C to stop the server.
 
-## Données et résultats reproductibles
+## Review an efficiency loss event
 
-Chaque scénario contient 168 observations horaires, de H0 à H167. Les quatre jeux partagent le même bruit pseudo-aléatoire (graine 41) pour isoler les perturbations.
+1. The dashboard opens at hour 122 in **Efficiency degradation**. Estimated isentropic efficiency is 73.1% against an 80.4% baseline. Estimated excess electrical input power is 23.7 kW.
+2. Drag the skid to rotate it. Use +, −, or ↺ to adjust the view. Select **Motor**, **Compressor**, or **Discharge** for the corresponding readings. The component buttons also work without WebGL.
+3. Move the slider to hour 90. If the trend continues, the estimated loss will reach 6 percentage points (pp) in about 18 hours. Start playback or select **First alert**. Playback pauses at hour 108.
+4. Enter your initials and select **Approve** or **Reject**. Open **Decision log** to review the recorded evidence. Each event accepts one decision.
+5. Select **Discharge temperature bias** and jump to the first alert. The energy balance check fails at hour 70. Performance estimates resume at hour 135.
 
-| Fichier | Perturbation injectée | Première revue |
+## Synthetic data and validation
+
+Each scenario contains 168 hourly samples. All four use the same pseudorandom noise sequence (seed 41) to isolate the effect of each disturbance.
+
+| Dataset | Simulated condition | First alert |
 |---|---|---|
-| [normal.csv](data/normal.csv) | Variations de charge, de température et bruit | Aucune |
-| [drift.csv](data/drift.csv) | Perte progressive de 0,075 point/h après H24 | H108 |
-| [vibration.csv](data/vibration.csv) | Hausse de 0,06 mm/s par heure après H52 | H101 |
-| [bias.csv](data/bias.csv) | Décalage de +14 °C à la sortie de H70 à H134 | H70 |
+| [normal.csv](data/normal.csv) | Variable load, suction temperature, and measurement noise | None |
+| [drift.csv](data/drift.csv) | Efficiency loss increases by 0.075 pp/h after hour 24 | Hour 108 |
+| [vibration.csv](data/vibration.csv) | RMS vibration velocity increases by 0.06 mm/s per hour after hour 52 | Hour 101 |
+| [bias.csv](data/bias.csv) | +14 °C discharge temperature bias from hours 70 through 134 | Hour 70 |
 
-Sur drift.csv, l'erreur quadratique moyenne en racine (RMSE) de la perte passe de **0,462 à 0,241 point** après filtrage. La perte injectée atteint 6 points à H104, soit **4 h avant** la première revue. Le générateur et l'estimateur partagent les mêmes hypothèses. Ces résultats mesurent le comportement de la simulation, sans validation terrain.
+For the degradation scenario, Kalman filtering reduces the root mean square error in efficiency loss from **0.462 to 0.241 pp**. The simulated loss reaches 6 pp at hour 104, **4 hours before** the alert. The generator and estimator share model assumptions. Field performance remains unverified.
 
-## Fichiers et commandes
+## Project files
 
-| Fichier | Rôle |
+| Path | Purpose |
 |---|---|
-| [twin.py](twin.py) | Génération, validation, bilan, Kalman, projection et règles |
-| [app.py](app.py) | Serveur local, API JSON et journal SQLite |
-| [web](web) | Interface, graphiques Canvas et géométrie WebGL sans CDN |
-| [data/truth.csv](data/truth.csv) | Vérité simulée réservée aux tests |
-| [tests](tests) | Tests du modèle et de l'API |
-| [check_browser.py](check_browser.py) | Test Chromium facultatif |
-| [Feuille de route](docs/ROADMAP.md) | Étapes proposées pour un pilote industriel |
+| [twin.py](twin.py) | Scenario generator, input validation, energy balance, Kalman filter, forecast, and review rules |
+| [app.py](app.py) | Local HTTP server, JSON API, and SQLite decision log |
+| [web](web) | US English dashboard, Canvas plots, and WebGL model |
+| [data/truth.csv](data/truth.csv) | Injected efficiency loss for validation only |
+| [tests](tests) | Model and API tests |
+| [check_browser.py](check_browser.py) | Optional Chromium integration test |
+
+## Replay your own data
+
+Create a `local` folder and save your CSV there. Match the column order in `normal.csv` and provide consecutive hourly samples starting at zero. See the [input specification](docs/ARCHITECTURE.md#input-specification) for units and ranges.
+
+```bash
+python app.py --csv local/readings.csv --db local/trial.sqlite
+```
+
+The default database is `journal.sqlite`. To start a separate log, use `--db another.sqlite`. Keep the existing database to retain earlier decisions. Running `python twin.py` overwrites the five bundled CSV files.
+
+## Tests
 
 ```bash
 python -m unittest discover -s tests -v
-python app.py --csv local/mesures.csv --db local/essai.sqlite
 ```
 
-Créez le dossier local et votre fichier avant la deuxième commande. Utilisez les colonnes de normal.csv et des heures consécutives à partir de zéro. La commande `python twin.py` régénère et remplace les cinq CSV de démonstration. Le journal par défaut est journal.sqlite. Pour une nouvelle démonstration sans toucher au journal précédent, utilisez `--db autre.sqlite`.
-
-### Test navigateur facultatif
+For the optional browser test, install Playwright and Chromium. The test uses a temporary database and checks WebGL, operator decisions, persistence, and playback on a narrow screen.
 
 ```bash
 python -m pip install playwright==1.56.0
@@ -70,6 +82,4 @@ python -m playwright install chromium
 python check_browser.py
 ```
 
-Le test démarre un serveur sur un port libre avec un journal temporaire. Il vérifie le rendu WebGL, les décisions, le rechargement et la lecture sur petit écran.
-
-**Périmètre** · Démonstrateur local sur air sec à vitesse fixe. Seuils illustratifs. Aucun raccordement industriel, aucune authentification et aucun diagnostic automatique de cause. Conservez les mesures privées dans local/ et vérifiez les fichiers avant tout partage.
+**Scope.** The model assumes dry air and fixed speed. Thresholds are illustrative. The application has no plant connection, equipment control, user authentication, or automatic root cause diagnosis. Keep private readings in `local/` and check files before sharing.

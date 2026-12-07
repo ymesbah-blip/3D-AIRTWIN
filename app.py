@@ -16,11 +16,29 @@ STATIC = {'/': ('index.html', 'text/html'),
           '/scene.js': ('scene.js', 'text/javascript'),
           '/style.css': ('style.css', 'text/css')}
 ACTIONS = {
+    'inspect': 'Schedule a compressor performance review',
+    'bearing': 'Request a vibration analysis',
+    'quality': 'Check measurement consistency',
+    'ok': 'No review required',
+}
+
+# The original labels are part of the v1 replay fingerprint. Keep them
+# stable across translations so existing decisions still block duplicates.
+V1_ACTION_IDS = {
     'inspect': 'Planifier un examen du rendement',
     'bearing': 'Demander une analyse vibratoire',
     'quality': 'Faire vérifier la cohérence des mesures',
     'ok': 'Aucune revue requise',
 }
+
+
+def log_entry(row):
+    entry = dict(row)
+    code = entry['code']
+    # Preserve the original action in the audit record and API response.
+    entry['display_action'] = (ACTIONS[code] if entry['action'] == V1_ACTION_IDS.get(code)
+                               else entry['action'])
+    return entry
 
 
 class Server(ThreadingHTTPServer):
@@ -32,8 +50,8 @@ class Server(ThreadingHTTPServer):
         self.series = {}
         for key, path in paths.items():
             rows = load_csv(path)
-            digest = hashlib.sha256(json.dumps([rows, ACTIONS], sort_keys=True).encode())
-            self.series[key] = dict(label=CASES.get(key, 'CSV local'),
+            digest = hashlib.sha256(json.dumps([rows, V1_ACTION_IDS], sort_keys=True).encode())
+            self.series[key] = dict(label=CASES.get(key, 'Local CSV'),
                                     version=digest.hexdigest(), rows=rows)
         with closing(sqlite3.connect(database)) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS decisions (
@@ -64,7 +82,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if not self.local():
-            return self.send(403, 'Origine refusée')
+            return self.send(403, 'Host or origin not allowed.')
         path = urlsplit(self.path).path
         if path in STATIC:
             name, mime = STATIC[path]
@@ -75,15 +93,15 @@ class Handler(BaseHTTPRequestHandler):
             with closing(sqlite3.connect(self.server.db)) as db:
                 db.row_factory = sqlite3.Row
                 rows = db.execute('SELECT * FROM decisions ORDER BY id DESC')
-                self.send(200, [dict(r) for r in rows])
+                self.send(200, [log_entry(r) for r in rows])
             return
-        self.send(404, 'Introuvable')
+        self.send(404, 'Resource not found.')
 
     def do_POST(self):
         if not self.local():
-            return self.send(403, 'Origine refusée')
+            return self.send(403, 'Host or origin not allowed.')
         if self.path != '/api/log':
-            return self.send(404, 'Introuvable')
+            return self.send(404, 'Resource not found.')
         try:
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length <= 2048 or self.headers.get_content_type() != 'application/json':
@@ -92,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
             key, h = body['scenario'], body['hour']
             series = self.server.series[key]
             if body['version'] != series['version']:
-                return self.send(409, 'Données modifiées. Rechargez la page.')
+                return self.send(409, 'Replay data changed. Reload the page.')
             if type(h) is not int or not 0 <= h < len(series['rows']):
                 raise ValueError()
             row = series['rows'][h]
@@ -102,7 +120,7 @@ class Handler(BaseHTTPRequestHandler):
                     or not 1 <= len(name.strip()) <= 48):
                 raise ValueError()
         except (ValueError, KeyError, TypeError, RecursionError):
-            return self.send(400, 'Décision invalide')
+            return self.send(400, 'Invalid review decision.')
         try:
             with closing(sqlite3.connect(self.server.db)) as db, db:
                 db.execute("""INSERT INTO decisions
@@ -111,8 +129,8 @@ class Handler(BaseHTTPRequestHandler):
                            (key, series['version'], row['start'], h, row['code'],
                             ACTIONS[row['code']], name.strip(), choice, json.dumps(row)))
         except sqlite3.IntegrityError:
-            return self.send(409, 'Épisode déjà traité')
-        self.send(201, 'Décision enregistrée')
+            return self.send(409, 'This event already has a decision.')
+        self.send(201, 'Decision recorded.')
 
 
 if __name__ == '__main__':
