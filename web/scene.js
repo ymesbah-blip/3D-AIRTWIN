@@ -161,6 +161,22 @@ export function scene(canvas, pins) {
   box(-4.65,1.93,-.84,.13,3.12,.16,dark);
   box(-4.65,3.45,-.84,.24,.13,.63,steel);
 
+  // Fixed direction markers on both sides of the straight pipe runs.
+  // Suction and discharge both travel toward -X on this skid.
+  const equipmentCount=mesh.length/10;
+  group=4;
+  function flowMarker(x,y,z,r){
+    const ink=[.025,.18,.24];
+    for(const side of [-1,1]){
+      const face=z+side*(r+.025);
+      pipe([x+.40,y,face],[x,y,face],.042,ink);
+      pipe([x,y,face],[x-.23,y,face],.14,ink,.005);
+    }
+  }
+  for(const x of [3.67,4.62]) flowMarker(x,1.62,0,.47);
+  for(const x of [-4,-2,-.17]) flowMarker(x,3.79,-.84,.31);
+  let showFlow=false;
+
   const buffer=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.STATIC_DRAW);
@@ -188,7 +204,7 @@ export function scene(canvas, pins) {
     for(const [name,v] of Object.entries({eye,right,up})) gl.uniform3fv(location(name),v);
     gl.uniform1f(location("alert"),alert);
     gl.uniform1f(location("focus"),focus);
-    gl.drawArrays(gl.TRIANGLES,0,mesh.length/10);
+    gl.drawArrays(gl.TRIANGLES,0,showFlow?mesh.length/10:equipmentCount);
     [[-2.65,2.1,.8],[1.64,2,.98],[.4,3.95,-.84]].forEach((a,i)=>{
       const rel=add(a,[0,-1.65,0]);
       pins[i].style.left=(1+dot(right,rel))*50+"%";
@@ -206,6 +222,8 @@ export function scene(canvas, pins) {
   return (warning,selected,command)=>{
     alert=warning;
     focus=selected;
+    if(command==="flowOn") showFlow=true;
+    if(command==="flowOff") showFlow=false;
     if(command==="reset"){angle=.47;tilt=.34;zoom=1}
     if(command==="plus") zoom=Math.min(2,zoom*1.18);
     if(command==="minus") zoom=Math.max(.7,zoom/1.18);

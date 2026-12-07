@@ -34,9 +34,18 @@ Open [the dashboard](http://127.0.0.1:8080). If the port is in use, add `--port 
 4. Enter your initials and select **Approve** or **Reject**. Open **Decision log** to review the recorded evidence. Each event accepts one decision.
 5. Select **Discharge temperature bias** and jump to the first alert. The energy balance check fails at hour 70. Performance estimates resume at hour 135.
 
+## Investigate multiple events in v1.1
+
+Select **Multi-event replay** and click **End**. The energy summary shows **1,551.0 kWh of estimated excess electrical energy** over **154 of 167 elapsed hours**. The remaining 13 hours are excluded because one or both readings in each interval failed validation.
+
+- Open **Review queue** to see all events in this replay, including those after the slider position. Select an event to load its readings, component, and trend. Reviewed events reopen at the decision hour. Filter by **Pending only** to find unresolved events.
+- Turn on **Flow** for direction arrows on the suction and discharge piping. The arrows indicate the modeled flow path. They do not measure air velocity.
+- Choose **Excess input power** to inspect the estimated penalty in kW. The energy summary integrates valid intervals from hour 0 to the selected hour.
+- Click **Export readings · CSV** for a local report through the selected hour. It includes sensor readings, derived values, event codes, coverage, and running totals. Operator names and decision text are excluded. The report contains extra columns and cannot be imported directly as sensor data.
+
 ## Synthetic data and validation
 
-Each scenario contains 168 hourly samples. All four use the same pseudorandom noise sequence (seed 41) to isolate the effect of each disturbance.
+Each scenario contains 168 hourly samples. All five use the same pseudorandom noise sequence (seed 41) to isolate the effect of each disturbance.
 
 | Dataset | Simulated condition | First alert |
 |---|---|---|
@@ -44,6 +53,7 @@ Each scenario contains 168 hourly samples. All four use the same pseudorandom no
 | [drift.csv](data/drift.csv) | Efficiency loss increases by 0.075 pp/h after hour 24 | Hour 108 |
 | [vibration.csv](data/vibration.csv) | RMS vibration velocity increases by 0.06 mm/s per hour after hour 52 | Hour 101 |
 | [bias.csv](data/bias.csv) | +14 °C discharge temperature bias from hours 70 through 134 | Hour 70 |
+| [week.csv](data/week.csv) | Vibration at hours 18–29, temperature bias at hours 48–59, then a 0.10 pp/h loss after hour 64 | Hours 18, 48, and 125 |
 
 For the degradation scenario, Kalman filtering reduces the root mean square error in efficiency loss from **0.462 to 0.241 pp**. The simulated loss reaches 6 pp at hour 104, **4 hours before** the alert. The generator and estimator share model assumptions. Field performance remains unverified.
 
@@ -66,7 +76,7 @@ Create a `local` folder and save your CSV there. Match the column order in `norm
 python app.py --csv local/readings.csv --db local/trial.sqlite
 ```
 
-The default database is `journal.sqlite`. To start a separate log, use `--db another.sqlite`. Keep the existing database to retain earlier decisions. Running `python twin.py` overwrites the five bundled CSV files.
+The default database is `journal.sqlite`. To start a separate log, use `--db another.sqlite`. Keep the existing database to retain earlier decisions. Running `python twin.py` overwrites the six bundled CSV files.
 
 ## Tests
 

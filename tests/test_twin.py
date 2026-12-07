@@ -3,7 +3,7 @@ import math
 import unittest
 from statistics import mean
 
-from twin import CASES, DATA, generate, ideal_rise, load_csv, replay
+from twin import CASES, DATA, energy_history, generate, ideal_rise, load_csv, replay
 
 
 class TwinTests(unittest.TestCase):
@@ -14,7 +14,7 @@ class TwinTests(unittest.TestCase):
     def test_fixtures_and_truth(self):
         with (DATA / 'truth.csv').open() as f:
             truth = list(csv.DictReader(f))
-        self.assertEqual(len(truth), 672)
+        self.assertEqual(len(truth), 840)
         for key in CASES:
             pairs = list(generate(key))
             expected = [(int(r['hour']), float(r['loss_pp']))
@@ -65,3 +65,25 @@ class TwinTests(unittest.TestCase):
                         dict(t2_c=None), dict(flow_kg_s='inf'), dict(loss_pp=0)]:
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 list(replay([dict(r, **changes)]))
+
+    def test_energy_gaps_and_prefix(self):
+        rows = [dict(hour=h, valid=x is not None, extra_kw=x, power_kw=100+h)
+                for h, x in enumerate([None, 0, 4, None, 6, 10])]
+        totals = list(energy_history(rows))
+        self.assertIsNone(totals[0]['input_kwh'])
+        self.assertIsNone(totals[1]['excess_kwh'])
+        self.assertEqual(totals[2]['excess_kwh'], 2)
+        self.assertEqual(totals[4]['excess_kwh'], 2)
+        self.assertEqual(totals[5], dict(covered_h=2, excluded_h=3,
+                                         input_kwh=206, excess_kwh=10))
+        self.assertEqual(totals[:3], list(energy_history(rows[:3])))
+
+    def test_week(self):
+        rows = load_csv(DATA / 'week.csv')
+        events = [(s['hour'], s['code']) for s in rows
+                  if s['start'] == s['hour'] and s['code'] != 'ok']
+        self.assertEqual(events, [(18, 'bearing'), (48, 'quality'), (125, 'inspect')])
+        totals = list(energy_history(rows))[-1]
+        self.assertEqual(totals['covered_h'], 154)
+        self.assertEqual(totals['excluded_h'], 13)
+        self.assertAlmostEqual(totals['excess_kwh'], 1550.957, places=2)

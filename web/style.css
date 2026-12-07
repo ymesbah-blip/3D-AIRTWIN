@@ -82,3 +82,18 @@ dialog::backdrop{background:#030a11bc}
   h2{flex-wrap:wrap}
   #stage{min-height:303px}
 }
+#queue{display:block;margin:0 0 14px;color:var(--a);text-align:left}
+#queueInfo{margin:14px 0}
+#eventRows{display:grid;gap:9px;margin-top:14px}
+#eventRows button{text-align:left;padding:13px}
+.summary{margin-top:15px}
+.summary h2{justify-content:start;gap:5px}
+.energyGrid{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:14px;align-items:center;margin:17px 0;color:var(--muted);font-size:13px}
+.energyGrid b{display:block;font-weight:500;font-size:21px;color:white;margin-top:4px;font-variant-numeric:tabular-nums}
+#excessEnergy,#flow[aria-pressed=true]{color:var(--a)}
+#tools #flow{font-size:12px}
+@media(max-width:700px){
+  .energyGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .energyGrid b{font-size:17px;overflow-wrap:anywhere}
+  #export{padding:8px 4px}
+}

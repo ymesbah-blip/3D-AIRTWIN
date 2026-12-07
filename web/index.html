@@ -28,13 +28,14 @@
     <select id="speed" aria-label="Simulated hours per second"><option value="1">1 h/s</option><option selected value="4">4 h/s</option><option value="8">8 h/s</option></select>
     <input type="range" id="time" aria-label="Simulated hour" min="0" max="167" value="122">
     <output id="clock"></output>
+    <button id="end">End</button>
     <button id="jump">First alert ↗</button>
   </section>
   <div class="layout">
     <section id="stage">
       <canvas id="machine" aria-label="3D compressor model"></canvas>
       <div class="stageHead"><b>3D VIEW</b> &nbsp; / &nbsp; Compressor skid</div>
-      <div id="tools"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset" aria-label="Reset view">↺</button></div>
+      <div id="tools"><button id="flow" aria-pressed="false" title="Show airflow direction">Flow</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset" aria-label="Reset view">↺</button></div>
       <button class="pin" title="Motor">1</button>
       <button class="pin" title="Compressor">2</button>
       <button class="pin" title="Discharge">3</button>
@@ -54,6 +55,7 @@
         <option value="loss">Efficiency loss · pp</option>
         <option value="vib_mm_s">RMS velocity · mm/s</option>
         <option value="balance">Energy balance residual · %</option>
+        <option value="extra_kw">Excess input power · kW</option>
         <option value="power_kw">Electrical input · kW</option>
       </select></h2>
       <div id="legend"></div>
@@ -63,6 +65,7 @@
       <div class="eyebrow">Operator review <span id="episode"></span></div>
       <h3 id="action"></h3>
       <p id="reason"></p>
+      <button id="queue">Review queue</button>
       <div id="record"></div>
       <form id="review">
         <input id="operator" placeholder="Name or initials" aria-label="Name or initials" required maxlength="48">
@@ -71,8 +74,26 @@
       <small>Decisions are logged locally. No control commands are sent.</small>
     </section>
   </div>
-  <footer>AirTwin &nbsp; / &nbsp; C-101 &nbsp; · &nbsp; Dry air · Single stage · Electric drive <span>pp = percentage points · Demo thresholds &nbsp; · &nbsp; v1.0</span></footer>
+  <section class="panel summary">
+    <h2>Energy through <span id="through"></span></h2>
+    <div class="energyGrid">
+      <div>Electrical input <b id="inputEnergy"></b></div>
+      <div>Estimated excess <b id="excessEnergy"></b></div>
+      <div>Coverage <b id="coverage"></b></div>
+      <button id="export">Export readings · CSV</button>
+    </div>
+    <small id="coverageNote"></small>
+  </section>
+  <footer>AirTwin &nbsp; / &nbsp; C-101 &nbsp; · &nbsp; Dry air · Single stage · Electric drive <span>pp = percentage points · Demo thresholds &nbsp; · &nbsp; v1.1</span></footer>
 </main>
+<dialog id="events">
+  <h2>Review queue <button id="closeQueue">Close</button></h2>
+  <p id="queueInfo"></p>
+  <select id="queueFilter" aria-label="Review status">
+    <option value="all">All events</option><option value="pending">Pending only</option>
+  </select>
+  <div id="eventRows"></div>
+</dialog>
 <dialog id="history">
   <h2>Decision log <button id="close">Close</button></h2>
   <div id="entries"></div>

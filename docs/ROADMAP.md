@@ -4,8 +4,8 @@ Proposed work items for [GitHub Project 3](https://github.com/users/ymesbah-blip
 
 | Phase | Status | Completion criteria |
 |---|---|---|
-| A · Replay and estimation | Complete | Four datasets and tests for causality, sensor bias, and estimation accuracy |
-| B · Visualization and operator review | Complete | Interactive 3D model, trends, persistent decision log, and browser test |
+| A · Replay and estimation | Complete | Five datasets and tests for causality, sensor bias, and estimation accuracy |
+| B · Visualization and operator review | Complete | Interactive 3D model, trends, energy accounting, review queue, CSV export, persistent decision log, and browser test |
 | C · Instrumentation review | Planned | Document sensor locations, units, uncertainty, timestamps, and excluded operating conditions |
 | D · Calibration | After C | Fit the healthy performance map and filter variances to approved historical data. Reserve an independent validation period. |
 | E · Validation | After D | Compare detection delay, false alert rate, and forecast error with site acceptance criteria |

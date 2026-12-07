@@ -7,7 +7,8 @@ from statistics import linear_regression
 
 DATA = Path(__file__).parent / 'data'
 CASES = dict(normal='Normal operation', drift='Efficiency degradation',
-             vibration='Elevated vibration', bias='Discharge temperature bias')
+             vibration='Elevated vibration', bias='Discharge temperature bias',
+             week='Multi-event replay')
 FIELDS = ['hour', 'p1_bar_a', 'p2_bar_a', 't1_c', 't2_c',
           'flow_kg_s', 'power_kw', 'vib_mm_s']
 CP, GAMMA, DRIVE = 1.005, 1.4, 0.95
@@ -31,9 +32,14 @@ def generate(case, seed=41):
         t1 = 28 + 5 * math.sin(math.pi * h / 12)
         ratio = 2.08 - 0.24 * (flow - 2.4)
         loss = max(0, h - 24) * 0.075 if case == 'drift' else 0
+        if case == 'week':
+            loss = max(0, h - 64) * 0.10
         rise = ideal_rise(t1, ratio) / (reference(flow) - loss / 100)
         bias = 14 if case == 'bias' and 70 <= h < 135 else 0
         vib = 1.45 + (max(0, h - 52) * 0.06 if case == 'vibration' else 0)
+        if case == 'week':
+            vib += 3.9 if 18 <= h < 30 else 0
+            bias = 14 if 48 <= h < 60 else 0
         values = [0.985, 0.985 * ratio, t1, t1 + rise + bias, flow,
                   CP * flow * rise / DRIVE, vib]
         noise = [0.0004, 0.001, 0.12, 0.55, 0.004, 0.8, 0.12]
@@ -115,6 +121,22 @@ def replay(rows):
             start = hour
         previous = code
         yield dict(s, code=code, start=start)
+
+
+def energy_history(rows):
+    """Integrate kW over adjacent valid hourly samples. Never bridge a gap."""
+    covered = 0
+    energy = excess = 0.
+    previous = None
+    for row in rows:
+        if previous is not None and previous['valid'] and row['valid']:
+            energy += (previous['power_kw'] + row['power_kw']) / 2
+            excess += (previous['extra_kw'] + row['extra_kw']) / 2
+            covered += 1
+        yield dict(covered_h=covered, excluded_h=row['hour'] - covered,
+                   input_kwh=energy if covered else None,
+                   excess_kwh=excess if covered else None)
+        previous = row
 
 
 def load_csv(path):

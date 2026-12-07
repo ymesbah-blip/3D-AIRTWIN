@@ -8,11 +8,12 @@ from pathlib import Path
 import sqlite3
 from urllib.parse import urlsplit
 
-from twin import CASES, DATA, load_csv
+from twin import CASES, DATA, energy_history, load_csv
 
 ROOT = Path(__file__).resolve().parent
 STATIC = {'/': ('index.html', 'text/html'),
           '/main.js': ('main.js', 'text/javascript'),
+          '/report.js': ('report.js', 'text/javascript'),
           '/scene.js': ('scene.js', 'text/javascript'),
           '/style.css': ('style.css', 'text/css')}
 ACTIONS = {
@@ -52,7 +53,8 @@ class Server(ThreadingHTTPServer):
             rows = load_csv(path)
             digest = hashlib.sha256(json.dumps([rows, V1_ACTION_IDS], sort_keys=True).encode())
             self.series[key] = dict(label=CASES.get(key, 'Local CSV'),
-                                    version=digest.hexdigest(), rows=rows)
+                                    version=digest.hexdigest(), rows=rows,
+                                    energy=list(energy_history(rows)))
         with closing(sqlite3.connect(database)) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS decisions (
                 id INTEGER PRIMARY KEY, scenario TEXT, version TEXT,

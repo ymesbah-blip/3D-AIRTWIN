@@ -1,5 +1,7 @@
 import {scene} from "./scene.js";
 
+import {eventList, downloadReport} from "./report.js";
+
 const $ = id => document.getElementById(id);
 const fmt = (x,n=1) => x==null ? "—" : x.toFixed(n);
 const pins = [...document.querySelectorAll(".pin")];
@@ -26,11 +28,11 @@ function plot(){
   canvas.height=h*d;
   ctx.scale(d,d);
   const key=$("signal").value, rows=series().rows.slice(0,sample().hour+1);
-  const limits={loss:[6],balance:[-5,5],power_kw:[],vib_mm_s:[4.5]}[key];
+  const limits={loss:[6],balance:[-5,5],power_kw:[],extra_kw:[],vib_mm_s:[4.5]}[key];
   const lines=[];
   if(key==="loss") lines.push(["raw","#8097af","Unfiltered"]);
   if(key==="power_kw") lines.push(["base_kw","#8097af","Baseline"]);
-  lines.push([key,"#62e4c0",key==="loss"?"Kalman estimate":key==="balance"?"Calculated":"Measured"]);
+  lines.push([key,"#62e4c0",key==="loss"?"Kalman estimate":key==="extra_kw"?"Estimated":key==="balance"?"Calculated":"Measured"]);
   const tags=lines.map(([,color,name])=>[color,name]);
   if(limits.length) tags.push(["#ffc078","Threshold "+limits.map(v=>fmt(v,1)).join(" / ")]);
   $("legend").innerHTML=tags.map(([color,name])=>
@@ -86,8 +88,59 @@ function plot(){
   }
 }
 
+const kwh = new Intl.NumberFormat("en-US",{maximumFractionDigits:1,minimumFractionDigits:1});
+const formatEnergy = value => value===null ? "—" : kwh.format(value)+" kWh";
+let events=[], decisions=new Map();
+
+function refreshQueue(){
+  const key=$("case").value;
+  decisions=new Map(logs.filter(r=>r.scenario===key && r.version===series().version)
+    .map(r=>[r.start,r]));
+  const pending=events.filter(e=>!decisions.has(e.start)).length;
+  $("queue").textContent="Review queue · "+pending+" pending in full replay";
+  $("queueInfo").textContent=series().label+" · Full replay, including later events. Select an event to inspect its readings.";
+  const box=$("eventRows");
+  box.replaceChildren();
+  for(const event of events){
+    const decision=decisions.get(event.start);
+    if(decision && $("queueFilter").value==="pending") continue;
+    const button=document.createElement("button");
+    button.textContent="H "+event.start+"–"+event.end+" · "+states[event.code]+" · "+
+      (decision?labels[decision.choice]:"Pending");
+    button.onclick=()=>{
+      $("events").close();
+      seek(decision?.hour ?? event.start);
+      $("stage").scrollIntoView({block:"start"});
+    };
+    box.append(button);
+  }
+  if(!box.childElementCount) box.textContent=events.length?"No pending events.":"No events in this replay.";
+}
+
+function seek(hour){
+  pause();
+  $("time").value=hour;
+  const code=sample().code;
+  if(code!=="ok"){
+    part=zones[code];
+    $("signal").value={bearing:"vib_mm_s",quality:"balance",inspect:"loss"}[code];
+  }
+  update();
+}
+
+function showEnergy(hour){
+  const t=series().energy[hour];
+  $("through").textContent="H "+hour;
+  $("inputEnergy").textContent=formatEnergy(t.input_kwh);
+  $("excessEnergy").textContent=formatEnergy(t.excess_kwh);
+  $("coverage").textContent=t.covered_h+" / "+hour+" h";
+  $("coverageNote").textContent=t.excluded_h+" h excluded. Both totals require valid readings at both ends of each hour.";
+  $("coverageNote").classList.toggle("warning",t.excluded_h>0);
+}
+
 function update(command){
-  const s=sample(), key=$("case").value;
+  const s=sample();
+  showEnergy(s.hour);
   $("clock").textContent="H "+s.hour+" / "+$("time").max;
   $("status").textContent=states[s.code];
   $("status").classList.toggle("warning",s.code!=="ok");
@@ -113,7 +166,7 @@ function update(command){
   ][part-1];
   for(const list of [pins,parts]) list.forEach((b,i)=>b.classList.toggle("selected",i===part-1));
   render(zones[s.code],part,command);
-  const record=logs.find(r=>r.scenario===key && r.version===series().version && r.start===s.start);
+  const record=decisions.get(s.start);
   $("action").textContent=dataset.actions[s.code];
   $("episode").textContent=s.code==="ok"?"":"Since H "+s.start;
   $("reason").textContent={
@@ -145,7 +198,7 @@ function start(){
     slider.stepUp();
     if(slider.value===slider.max || (sample().code!=="ok" && previous!==sample().code)){
       pause();
-      if(zones[sample().code]>0) part=zones[sample().code];
+      if(sample().code!=="ok") return seek(sample().hour);
     }
     update();
   },1000/Number($("speed").value));
@@ -159,9 +212,11 @@ function select(hour=0){
   $("time").max=series().rows.length-1;
   $("time").value=hour;
   part=key==="bias"?3:2;
-  const first=series().rows.find(s=>s.code!=="ok");
+  events=eventList(series().rows);
+  refreshQueue();
+  const first=events[0];
   $("jump").disabled=!first;
-  $("jump").onclick=()=>{pause();$("time").value=first.hour;part=zones[first.code];update()};
+  $("jump").onclick=()=>seek(first.start);
   update();
 }
 
@@ -180,6 +235,7 @@ async function save(e){
   try{logs=await api("log")}
   catch(err){$("error").textContent="Reload the decision log. "+err.message}
   saving=false;
+  refreshQueue();
   update();
 }
 
@@ -187,6 +243,7 @@ async function journal(){
   pause();
   try{
     logs=await api("log");
+    refreshQueue();
     update();
     $("entries").textContent=logs.length?"":"No decisions recorded.";
     for(const r of logs){
@@ -222,6 +279,27 @@ try{
   $("review").onsubmit=save;
   $("operator").onfocus=pause;
   $("log").onclick=journal;
+  $("queue").onclick=async()=>{
+    pause();
+    try{
+      logs=await api("log");
+      refreshQueue();
+      update();
+      $("events").showModal();
+    }catch(err){$("error").textContent=err.message}
+  };
+  $("queueFilter").onchange=refreshQueue;
+  $("closeQueue").onclick=()=>$("events").close();
+  $("end").onclick=()=>seek(series().rows.length-1);
+  $("export").onclick=()=>{
+    pause();
+    downloadReport($("case").value, series(), sample().hour);
+  };
+  $("flow").onclick=()=>{
+    const enabled=$("flow").getAttribute("aria-pressed")!=="true";
+    $("flow").setAttribute("aria-pressed",String(enabled));
+    update(enabled?"flowOn":"flowOff");
+  };
   $("close").onclick=()=>$("history").close();
   for(const list of [pins,parts]) list.forEach((b,i)=>b.onclick=()=>{part=i+1;update()});
   for(const id of ["plus","minus","reset"]) $(id).onclick=()=>update(id);

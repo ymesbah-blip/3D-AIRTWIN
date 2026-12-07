@@ -15,6 +15,9 @@ flowchart TD
     B -->|Pass| K[Kalman filter and trend]
     B -->|Fail| R[Review rules]
     K --> R
+    K --> E[Energy integration]
+    B --> E
+    E --> API
     K --> X
     R --> API[Local Python server]
     API --> UI[Dashboard and 3D model]
@@ -75,6 +78,27 @@ extra_kw = P_ref * max(0, x) / (100 * eta_est)
 ```
 
 Small negative loss estimates can arise from measurement noise and remain visible. Estimated excess power is the nonnegative increase in electrical input power relative to a healthy compressor at the same operating point. It does not quantify cumulative energy use or guaranteed savings.
+
+## Energy accounting
+
+The API returns a separate energy array aligned with the hourly rows. Energy summaries do not enter the replay fingerprint, so adding them does not invalidate existing decisions.
+
+For each one-hour interval, both endpoint samples must pass the energy and efficiency checks. For an eligible interval, add the following trapezoidal increments to the running totals.
+
+```text
+input_kwh  += (power_kw[h-1] + power_kw[h]) / 2 × 1 h
+excess_kwh += (extra_kw[h-1] + extra_kw[h]) / 2 × 1 h
+```
+
+Both totals use the same coverage. Before the first valid interval they are null. Across gaps they hold their last values. There is no extrapolation or gap filling. At hour h, covered_h + excluded_h = h. In the multi-event replay, 12 invalid readings exclude 13 intervals, including the intervals on either side of the gap.
+
+The totals approximate energy from hourly samples. Short transients are unresolved. Clipping negative excess power to zero can produce a positive excess estimate even in the healthy scenario. Do not interpret it as recoverable savings.
+
+## Event navigation and reporting
+
+The browser groups contiguous non-normal readings by event start hour and matches decisions by scenario, replay fingerprint, and start hour. The queue indexes the entire selected replay for navigation. Trends, energy accounting, and CSV export stop at the slider position.
+
+The CSV uses decimal points, blank fields for missing values, and unrounded numerical results. Each row includes the replay fingerprint. Review codes are ok (normal), bearing (vibration), quality (invalid measurements), and inspect (efficiency loss). The valid flag describes the measurement checks independently of the review code. Downloads include local sensor readings when a custom file is selected. Review the report before sharing.
 
 ## Forecast and review rules
 
